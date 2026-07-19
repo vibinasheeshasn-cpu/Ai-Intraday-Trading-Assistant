@@ -46,6 +46,28 @@ def detect(df: pd.DataFrame) -> dict:
         float(prior.low.tail(50).min()),
     )
     midpoint = (pivot_high + pivot_low) / 2
+
+    # Fibonacci Retracement Levels
+    diff = pivot_high - pivot_low
+    closest_level = None
+    closest_dist = float("inf")
+    levels = [0.236, 0.382, 0.500, 0.618, 0.786]
+    for lvl in levels:
+        val = pivot_high - lvl * diff
+        dist = abs(last.close - val) / last.close
+        if dist < closest_dist:
+            closest_dist = dist
+            closest_level = (lvl, val)
+    fib_label = f"{closest_level[0]*100:.1f}%" if closest_dist < 0.01 else None
+
+    # Order flow approximation (volume imbalance of recent candles)
+    recent = df.tail(10)
+    buying_vol = recent[recent.close >= recent.open].volume.sum()
+    selling_vol = recent[recent.close < recent.open].volume.sum()
+    total_vol = buying_vol + selling_vol
+    order_flow_ratio = (buying_vol - selling_vol) / max(1.0, total_vol)
+    order_flow = "bullish" if order_flow_ratio > 0.15 else "bearish" if order_flow_ratio < -0.15 else "neutral"
+
     return {
         "breakout": bullish_bos,
         "breakdown": bearish_bos,
@@ -70,4 +92,6 @@ def detect(df: pd.DataFrame) -> dict:
         "supply_zone": (float(bear_ob.low), float(bear_ob.high)),
         "premium_discount": "discount" if last.close < midpoint else "premium",
         "market_structure": "up" if trend_up else "down",
+        "fib_level": fib_level if (fib_level := fib_label) else None,
+        "order_flow": order_flow,
     }

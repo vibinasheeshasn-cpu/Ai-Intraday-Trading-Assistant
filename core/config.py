@@ -10,13 +10,18 @@ class Settings(BaseSettings):
     app_env: str = "development"
     database_url: str = "sqlite:///./intraday.db"
     redis_url: str = "redis://localhost:6379/0"
-    data_provider: str = "synthetic"
+    data_provider: str = "yfinance"
     upstox_access_token: str = ""
     upstox_base_url: HttpUrl = "https://api.upstox.com/v2/"
-    universe_symbols: str = ""
-    news_provider: str = "gdelt"
+    universe_symbols: str = (
+        "RELIANCE.NS,TCS.NS,INFY.NS,HDFCBANK.NS,ICICIBANK.NS,"
+        "SBIN.NS,BHARTIARTL.NS,LT.NS,ITC.NS,HINDUNILVR.NS,"
+        "BAJFINANCE.NS,AXISBANK.NS,KOTAKBANK.NS,ULTRACEMCO.NS,"
+        "MARUTI.NS,HEROMOTOCO.NS,TITAN.NS,POWERGRID.NS,NTPC.NS"
+    )
+    news_provider: str = "none"
     news_api_key: str = ""
-    universe_size: int = Field(default=1000, ge=1, le=1500)
+    universe_size: int = Field(default=25, ge=1, le=1500)
     scan_workers: int = Field(default=16, ge=1, le=64)
     min_confidence: float = Field(default=0.70, ge=0, le=1)
     min_risk_reward: float = Field(default=1.5, gt=0)

@@ -126,6 +126,16 @@ class NewsAnalyzer:
         self.provider = provider or GdeltNewsProvider()
 
     def analyze(self, symbol: str, hours: int = 24) -> Sentiment:
+        if "STOCK" in symbol or not symbol:
+            return Sentiment(0, 0, "News bypassed for synthetic symbol")
+        try:
+            from core.config import get_settings
+            settings = get_settings()
+            if settings.news_provider == "none" or not settings.news_provider:
+                return Sentiment(0, 0, "News bypassed by configuration")
+        except Exception:
+            pass
+
         try:
             items = self.provider.fetch(
                 symbol, datetime.now(UTC) - timedelta(hours=hours)

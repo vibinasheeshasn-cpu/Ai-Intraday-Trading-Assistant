@@ -1,0 +1,25 @@
+{
+  "name": "intraday_trading_assistant",
+  "version": "1.0.0",
+  "description": "Paper-trading-only, configurable NSE/BSE intraday research and recommendation service. It ranks liquid symbols with technical, structure, market-context and news features, then returns at most five trade ideas. It deliberately emits `No High Confidence Trade Today` when gates are not met.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vibinasheeshasn-cpu/Ai-Intraday-Trading-Assistant.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/vibinasheeshasn-cpu/Ai-Intraday-Trading-Assistant/issues"
+  },
+  "homepage": "https://github.com/vibinasheeshasn-cpu/Ai-Intraday-Trading-Assistant#readme"
+}

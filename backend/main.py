@@ -1,29 +1,26 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from core.models import PaperOrder, ScanResponse
 from scanner.service import Scanner
 from paper_trading.service import broker
 from core.config import get_settings
 from notifications.whatsapp import send
-import asyncio
 
 scanner = Scanner()
-scheduler = BackgroundScheduler(timezone="Asia/Kolkata")
+scheduler = AsyncIOScheduler(timezone="Asia/Kolkata")
 
 
 @asynccontextmanager
 async def lifespan(app):
-    def daily_job():
+    async def daily_job():
         result = scanner.scan()
         settings = get_settings()
         if settings.whatsapp_enabled:
-            asyncio.run(
-                send(
-                    settings.whatsapp_webhook_url,
-                    result.recommendations,
-                    settings.whatsapp_max_retries,
-                )
+            await send(
+                settings.whatsapp_webhook_url,
+                result.recommendations,
+                settings.whatsapp_max_retries,
             )
 
     scheduler.add_job(

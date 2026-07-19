@@ -20,16 +20,23 @@ class Scanner:
         self.news = NewsAnalyzer()
 
     def _scan(self, symbol, context):
-        df = features(self.provider.candles(symbol, "5m"))
-        return decide(
-            symbol,
-            df,
-            detect(df),
-            context,
-            self.news.analyze(symbol),
-            self.settings,
-            quote=self.provider.quote(symbol),
-        )
+        try:
+            candles = self.provider.candles(symbol, "5m", limit=200)
+            if len(candles) < 10:
+                return None
+            df = features(candles)
+            quote = self.provider.quote(symbol)
+            return decide(
+                symbol,
+                df,
+                detect(df),
+                context,
+                self.news.analyze(symbol),
+                self.settings,
+                quote=quote,
+            )
+        except Exception:
+            return None
 
     def scan(self, limit=None):
         context = self.provider.context()
@@ -37,7 +44,7 @@ class Scanner:
         with ThreadPoolExecutor(max_workers=self.settings.scan_workers) as pool:
             picks = list(pool.map(lambda s: self._scan(s, context), symbols))
         picks = sorted(
-            (p for p in picks if p.action != Action.WAIT),
+            (p for p in picks if p is not None and p.action != Action.WAIT),
             key=lambda p: p.score,
             reverse=True,
         )[:5]

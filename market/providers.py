@@ -151,6 +151,142 @@ class SyntheticProvider(MarketDataProvider):
         )
 
 
+class YahooFinanceProvider(MarketDataProvider):
+    """Yahoo Finance adapter. Totally free, no access tokens required."""
+
+    def __init__(self, universe_symbols: str = ""):
+        self.client = httpx.Client(
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=15
+        )
+        if universe_symbols:
+            self.universe_symbols = [
+                sym.strip() for sym in universe_symbols.split(",") if sym.strip()
+            ]
+        else:
+            self.universe_symbols = [
+                "RELIANCE.NS", "TCS.NS", "INFY.NS", "HDFCBANK.NS", "ICICIBANK.NS",
+                "SBIN.NS", "BHARTIARTL.NS", "LT.NS", "ITC.NS", "HINDUNILVR.NS"
+            ]
+
+    def universe(self, limit: int) -> list[str]:
+        return self.universe_symbols[:limit]
+
+    def candles(self, symbol: str, timeframe: str, limit: int = 250) -> list[Candle]:
+        if timeframe not in TIMEFRAME_TO_MINUTES:
+            raise ValueError(f"Unsupported timeframe: {timeframe}")
+        
+        interval = timeframe
+        range_str = "5d"
+        if limit <= 75 and interval in ("1m", "5m"):
+            range_str = "1d"
+        elif limit > 375:
+            range_str = "1mo"
+        elif limit > 75:
+            range_str = "5d"
+            
+        clean_symbol = symbol.strip()
+        if not clean_symbol.endswith(".NS") and not clean_symbol.endswith(".BO") and ":" not in clean_symbol:
+            clean_symbol = f"{clean_symbol}.NS"
+        elif ":" in clean_symbol:
+            parts = clean_symbol.split(":")
+            clean_symbol = f"{parts[1]}.NS"
+
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{clean_symbol}"
+        params = {"interval": interval, "range": range_str}
+        response = self.client.get(url, params=params)
+        response.raise_for_status()
+        res_data = response.json()
+        
+        if not res_data.get("chart", {}).get("result"):
+            raise ValueError(f"No data returned for symbol {symbol}")
+            
+        chart_result = res_data["chart"]["result"][0]
+        timestamps = chart_result.get("timestamp", [])
+        quote = chart_result.get("indicators", {}).get("quote", [{}])[0]
+        
+        opens = quote.get("open", [])
+        highs = quote.get("high", [])
+        lows = quote.get("low", [])
+        closes = quote.get("close", [])
+        volumes = quote.get("volume", [])
+        
+        candles = []
+        for i in range(len(timestamps)):
+            if (opens[i] is None or highs[i] is None or 
+                lows[i] is None or closes[i] is None):
+                continue
+                
+            open_val = float(opens[i])
+            high_val = float(highs[i])
+            low_val = float(lows[i])
+            close_val = float(closes[i])
+            high_val = max(high_val, open_val, close_val)
+            low_val = min(low_val, open_val, close_val)
+            
+            candles.append(
+                Candle(
+                    timestamp=datetime.fromtimestamp(timestamps[i], UTC),
+                    open=open_val,
+                    high=high_val,
+                    low=low_val,
+                    close=close_val,
+                    volume=float(volumes[i] or 0),
+                )
+            )
+        return candles[-limit:]
+
+    def quote(self, symbol: str) -> Quote:
+        clean_symbol = symbol.strip()
+        if not clean_symbol.endswith(".NS") and not clean_symbol.endswith(".BO") and ":" not in clean_symbol:
+            clean_symbol = f"{clean_symbol}.NS"
+        elif ":" in clean_symbol:
+            parts = clean_symbol.split(":")
+            clean_symbol = f"{parts[1]}.NS"
+
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{clean_symbol}"
+        params = {"interval": "1m", "range": "1d"}
+        response = self.client.get(url, params=params)
+        response.raise_for_status()
+        res_data = response.json()
+        
+        if not res_data.get("chart", {}).get("result"):
+            raise ValueError(f"No quote data returned for symbol {symbol}")
+            
+        meta = res_data["chart"]["result"][0]["meta"]
+        last_price = float(meta.get("regularMarketPrice") or 0)
+        
+        if last_price == 0:
+            candles = self.candles(symbol, "1m", 1)
+            if candles:
+                last_price = candles[-1].close
+                
+        return Quote(
+            symbol=symbol,
+            last_price=last_price,
+            bid=last_price * 0.9998,
+            ask=last_price * 1.0002,
+            timestamp=datetime.now(UTC),
+        )
+
+    def context(self) -> MarketContext:
+        try:
+            nifty = self.candles("^NSEI", "5m", 2)
+            if len(nifty) >= 2:
+                nifty_trend = (nifty[-1].close - nifty[-2].close) / nifty[-2].close * 100
+            else:
+                nifty_trend = 0.0
+        except Exception:
+            nifty_trend = 0.0
+            
+        return MarketContext(
+            nifty_trend=nifty_trend,
+            banknifty_trend=0.0,
+            vix=15.0,
+            advance_decline=1.0
+        )
+
+
 def get_provider(
     name: str = "synthetic",
     *,
@@ -162,6 +298,8 @@ def get_provider(
         return SyntheticProvider()
     if name == "upstox":
         return UpstoxProvider(access_token, base_url, universe_symbols)
+    if name == "yfinance":
+        return YahooFinanceProvider(universe_symbols)
     raise ValueError(
-        f"Unknown DATA_PROVIDER '{name}'. Supported providers: synthetic, upstox"
+        f"Unknown DATA_PROVIDER '{name}'. Supported providers: synthetic, upstox, yfinance"
     )
