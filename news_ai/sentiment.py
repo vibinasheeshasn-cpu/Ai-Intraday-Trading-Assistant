@@ -123,7 +123,23 @@ class NewsApiProvider(NewsProvider):
 
 class NewsAnalyzer:
     def __init__(self, provider: NewsProvider | None = None):
-        self.provider = provider or GdeltNewsProvider()
+        if provider is not None:
+            self.provider = provider
+        else:
+            from core.config import get_settings
+
+            settings = get_settings()
+            api_key = (settings.news_api_key or "").strip()
+            if settings.news_provider == "newsapi" and api_key and api_key.lower() not in {
+                "your_key_here",
+                "changeme",
+                "placeholder",
+                "dummy",
+                "test",
+            }:
+                self.provider = NewsApiProvider(api_key)
+            else:
+                self.provider = GdeltNewsProvider()
 
     def analyze(self, symbol: str, hours: int = 24) -> Sentiment:
         if "STOCK" in symbol or not symbol:

@@ -32,4 +32,4 @@ See `docs/INSTALLATION.md`, `docs/DEPLOYMENT.md`, `docs/API.md`, and `docs/ARCHI
 
 ## Data and credentials
 
-`DATA_PROVIDER=upstox` activates the Upstox adapter and requires `UPSTOX_ACCESS_TOKEN` plus `UNIVERSE_SYMBOLS` (approved, liquid instrument keys); it will not silently fall back to synthetic data. News uses public GDELT by default or NewsAPI when `NEWS_PROVIDER=newsapi` and `NEWS_API_KEY` is set. Supply a licensed, pre-screened NSE universe before running a live scan.
+`DATA_PROVIDER=upstox` activates the Upstox adapter and requires `UPSTOX_ACCESS_TOKEN` plus `UNIVERSE_SYMBOLS` (approved, liquid instrument keys); it will not silently fall back to synthetic data. News uses public GDELT by default and will continue to work without any API key. Supply a licensed, pre-screened NSE universe before running a live scan.
