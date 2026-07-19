@@ -6,24 +6,9 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
-      - key: PORT
-        value: 8000
       - key: DATA_PROVIDER
         value: yfinance
       - key: NEWS_PROVIDER
         value: none
       - key: WHATSAPP_ENABLED
         value: "false"
-
-  - type: web
-    name: intraday-dashboard
-    runtime: docker
-    plan: free
-    dockerfilePath: ./Dockerfile
-    healthCheckPath: /
-    envVars:
-      - key: PORT
-        value: 8501
-      - key: API_BASE_URL
-        value: https://intraday-api.onrender.com
-    startCommand: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port $PORT
